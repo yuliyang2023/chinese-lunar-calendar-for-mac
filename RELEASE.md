@@ -30,6 +30,16 @@ git tag v4.2 && git push origin v4.2
 GitHub Actions 会构建 Apple 芯片和 Intel 芯片两个版本，并创建 GitHub Release
 （`WanNianLiSwift-<版本>-AppleSilicon.zip`、`WanNianLiSwift-<版本>-Intel.zip`）。
 
+### 手动构建 Intel DMG
+
+用 GitHub CLI 触发构建，`--ref` 可指定包含所需代码的分支：
+
+```bash
+gh workflow run release.yml --ref master
+```
+
+在该次运行的 Artifacts 中下载 `WanNianLiSwift-<版本>-Intel.dmg`。DMG 适用于 macOS 13 或更新版本的 Intel Mac，应用使用 ad-hoc 签名。
+
 ## 3. 更新网站
 
 发布成功后，`.github/workflows/release.yml` 会自动从最新正式 Release 下载两个安装包，

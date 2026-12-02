@@ -1,7 +1,7 @@
 # 构建 WanNianLiSwift（原生 Swift 版万年历）
 # - 推送 tag：构建 Apple Silicon 和 Intel 两个版本，发布到 GitHub Release
 # - 发布正式版本：校验网站下载文件并创建更新 PR
-# - Pull request / 手动运行：只构建，结果作为 Actions artifact 上传
+# - Pull request / 手动运行：上传 ZIP 和 Intel DMG 作为 Actions artifact
 name: Build & Release
 
 on:
@@ -82,6 +82,29 @@ jobs:
       - name: Build Intel
         run: ./scripts/build-app.sh x86_64
 
+      - name: Package and verify Intel DMG
+        run: |
+          dmg="build/WanNianLiSwift-${VERSION}-Intel.dmg"
+          stage=$(mktemp -d)
+          mount=$(mktemp -d)
+          trap 'hdiutil detach "$mount" >/dev/null 2>&1 || true; rm -rf "$stage" "$mount"' EXIT
+
+          ditto build/WanNianLiSwift.app "$stage/WanNianLiSwift.app"
+          ln -s /Applications "$stage/Applications"
+          hdiutil create -srcfolder "$stage" -volname "WanNianLiSwift" -fs HFS+ -format UDZO "$dmg"
+          hdiutil verify "$dmg"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"
+
+          app="$mount/WanNianLiSwift.app"
+          binary="$app/Contents/MacOS/WanNianLiSwift"
+          codesign --verify --strict "$app"
+          cmp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+          test "$(readlink "$mount/Applications")" = /Applications
+          test "$(lipo -archs "$binary")" = x86_64
+          test "$(xcrun vtool -show-build "$binary" | awk '$1 == "minos" { print $2 }')" = 13.0
+          test "$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")" = 13.0
+          hdiutil detach "$mount"
+
       - name: Check
         run: |
           ls -l build/*.zip
@@ -97,7 +120,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: WanNianLiSwift-${{ env.VERSION }}
-          path: WanNianLiSwift/build/*.zip
+          path: |
+            WanNianLiSwift/build/*.zip
+            WanNianLiSwift/build/WanNianLiSwift-${{ env.VERSION }}-Intel.dmg
 
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/')
