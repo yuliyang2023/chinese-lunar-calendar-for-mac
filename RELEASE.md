@@ -35,7 +35,7 @@ GitHub Actions 会构建 Apple 芯片和 Intel 芯片两个版本，并创建 Gi
 用 GitHub CLI 触发构建，`--ref` 可指定包含所需代码的分支：
 
 ```bash
-gh workflow run release.yml --ref master
+gh workflow run release.yml --ref master -f intel_dmg_only=true
 ```
 
 在该次运行的 Artifacts 中下载 `WanNianLiSwift-<版本>-Intel.dmg`。DMG 适用于 macOS 13 或更新版本的 Intel Mac，应用使用 ad-hoc 签名。
